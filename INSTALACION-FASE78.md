@@ -1,0 +1,5 @@
+# DS78 — Asistencia y comprobación
+Base: DS77. Ejecutar `supabase/FASE78-ASISTENCIA.sql` en Supabase SQL Editor antes de desplegar. Requiere DS73/DS74 ya instaladas. No requiere variables nuevas.
+La tabla de asistencia conserva la fecha del formulario y muestra la hora de registro por separado (America/Santiago). Para nuevas atenciones se toma el reloj del navegador inmediatamente antes de guardar; para históricas se usa createdAt, si existe. No equivale a una hora de cierre certificada por servidor. No se elimina la fecha clínica de visita de las fichas.
+Cada atención comienza pendiente salvo que un administrador la haya confirmado. El selector guarda el estado en una tabla privada independiente, con fecha y usuario de la última modificación; se puede revertir. Si falla la carga no se muestran pendientes falsos. La comprobación no acredita presencia física por sí sola.
+Pruebas: npm test (137 aprobadas), node --check js/app.js. SQL y despliegue real no probados. Persisten las advertencias de seguridad de la arquitectura anterior: políticas demasiado permisivas en domus_app_state. No utilizar con datos clínicos reales sin corregirlas.
