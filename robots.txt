@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /api/
-Disallow: /invitado
-Sitemap: https://www.domusalud.cl/sitemap.xml
