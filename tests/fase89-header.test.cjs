@@ -1,0 +1,38 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const read=f=>fs.readFileSync(f,'utf8');
+test('DS89: un menú de accesos contiene las tres rutas originales; enlaces públicos intactos',()=>{
+ const web=read('web.html');
+ const nav=web.match(/<nav class="menu" id="mainMenu"[^>]*>([\s\S]*?)<\/nav>/)[1];
+ const details=nav.match(/<details class="ds89-access" id="accessMenu">([\s\S]*?)<\/details>/)[1];
+ assert.match(details,/<summary class="ds89-access-trigger">[\s\S]*Accesos/);
+ for(const route of ['/profesionales','/administracion'])assert.ok(details.includes('href="'+route+'" target="_blank" rel="noopener noreferrer"'));
+ assert.ok(details.includes('href="/"'));
+ assert.doesNotMatch(nav.replace(/<details[\s\S]*?<\/details>/,''),/href="\/(profesionales|administracion)"/);
+ for(const route of ['#nosotros','#servicios','#equipo','/staff-domus','/zonas','#contacto'])assert.ok(nav.includes('href="'+route+'"'));
+ assert.ok(web.includes('/css/header89.css?v=ds89'));
+ assert.ok(web.includes('/js/header89.js?v=ds89'));
+ assert.match(read('css/header89.css'),/@media\(max-width:1100px\)/);
+ for(const f of ['administracion.html','profesionales.html'])assert.doesNotMatch(read(f),/header89/);
+});
+test('DS89: cierre externo, foco, Escape, selección de enlace y adaptación al cambio de tamaño',()=>{
+ const listeners={},links=[{addEventListener:(type,cb)=>listeners.link=cb}];
+ let focused=0,toggleFocused=0,navOpen=true,expanded='true';
+ const summary={focus:()=>focused++};
+ const access={open:true,querySelector:()=>summary,contains:target=>target==='inside',querySelectorAll:()=>links};
+ const nav={classList:{contains:()=>navOpen,remove:()=>navOpen=false}};
+ const toggle={focus:()=>toggleFocused++,setAttribute:(n,v)=>expanded=v,addEventListener:(type,cb)=>listeners.toggle=cb};
+ const document={getElementById:id=>id==='accessMenu'?access:nav,querySelector:()=>toggle,addEventListener:(type,cb)=>listeners[type]=cb};
+ const window={matchMedia:()=>({addEventListener:(type,cb)=>listeners.resize=cb})};
+ vm.runInNewContext(read('js/header89.js'),{document,window});
+ listeners.click({target:'inside'});assert.ok(access.open);
+ listeners.click({target:'outside'});assert.equal(access.open,false);
+ access.open=true;listeners.focusin({target:'outside'});assert.equal(access.open,false);
+ access.open=true;listeners.keydown({key:'Escape',preventDefault(){}});assert.equal(access.open,false);assert.equal(focused,1);
+ listeners.keydown({key:'Escape',preventDefault(){}});assert.equal(navOpen,false);assert.equal(expanded,'false');assert.equal(toggleFocused,1);
+ access.open=true;listeners.link();assert.equal(access.open,false);
+ access.open=true;listeners.toggle();assert.equal(access.open,false);
+ access.open=true;navOpen=true;listeners.resize();assert.equal(access.open,false);assert.equal(navOpen,false);
+});
